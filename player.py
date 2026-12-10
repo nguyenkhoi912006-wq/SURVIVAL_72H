@@ -22,6 +22,10 @@ class Player:
         self.radius = 19
         self.speed = self.PLAYER_SPEED
 
+        # Kích thước thế giới được main.py cập nhật khi tạo màn chơi.
+        self.world_width = 1280
+        self.world_height = 800
+
         # Máu.
         self.max_health = 200
         self.health = 200
@@ -425,29 +429,11 @@ class Player:
 
             weapon = self.current_weapon
 
-            # Kiểm tra đạn.
+            # Không tự nạp đạn từ kho dự trữ.
+            # Khi băng đạn hết, người chơi tự chuyển về dao.
             if self.ammo.get(weapon, 0) <= 0:
-
-                # Tự nạp từ đạn dự trữ.
-                if self.reserve_ammo > 0:
-
-                    loaded = min(
-                        self.max_ammo[weapon],
-                        self.reserve_ammo
-                    )
-
-                    self.ammo[weapon] = loaded
-                    self.reserve_ammo -= loaded
-
-                else:
-
-                    # Hết đạn thì quay về dao.
-                    self.current_weapon = "sword"
-
-                    return (
-                        "Đã hết đạn! "
-                        "Tự chuyển về dao."
-                    )
+                self.current_weapon = "sword"
+                return "Đã hết đạn! Tự chuyển về dao."
 
             # SÁT THƯƠNG VÀ TỐC ĐỘ ĐẠN.
             if weapon == "pistol":
@@ -599,12 +585,12 @@ class Player:
 
         target_x = max(
             30.0,
-            min(1250.0, target_x)
+            min(float(self.world_width) - 30.0, target_x)
         )
 
         target_y = max(
             55.0,
-            min(760.0, target_y)
+            min(float(self.world_height) - 40.0, target_y)
         )
 
         bombs.append(
@@ -659,9 +645,9 @@ class Player:
     # =====================================================
     # VE NHAN VAT
     # =====================================================
-    def draw(self, screen):
-        x = int(self.x)
-        y = int(self.y)
+    def draw(self, screen, camera_x=0, camera_y=0):
+        x = int(self.x - camera_x)
+        y = int(self.y - camera_y)
 
         if (
             self.invulnerable > 0

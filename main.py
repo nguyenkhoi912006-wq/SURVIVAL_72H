@@ -26,6 +26,11 @@ from survival import Survival, REGIONS
 pygame.init()
 
 WIDTH, HEIGHT = 1280, 800
+# Dành riêng 200 px phía dưới cho camera và HUD, không vẽ bản đồ vào khu vực này.
+HUD_HEIGHT = 200
+GAME_VIEW_HEIGHT = HEIGHT - HUD_HEIGHT
+# Kích thước thế giới lớn gấp đôi cửa sổ; camera sẽ cuộn theo nhân vật.
+WORLD_WIDTH, WORLD_HEIGHT = WIDTH * 2, HEIGHT * 2
 FPS = 60
 PICKUP_RANGE = 105
 
@@ -64,7 +69,7 @@ for map_day, filename in MAP_FILES.items():
 
             MAP_BACKGROUNDS[map_day] = pygame.transform.smoothscale(
                 map_image,
-                (WIDTH, HEIGHT)
+                (WORLD_WIDTH, WORLD_HEIGHT)
             )
 
             print(
@@ -850,216 +855,105 @@ def draw_health_bar(
 # ============================================================
 # VẼ BẢN ĐỒ
 # ============================================================
-def draw_environment(screen, day, elapsed):
+PROCEDURAL_MAPS = {}
 
-    # Ưu tiên dùng ảnh bản đồ HD.
-    if day in MAP_BACKGROUNDS:
 
-        screen.blit(
-            MAP_BACKGROUNDS[day],
-            (0, 0)
-        )
+def build_procedural_map(day):
+    """Tạo nền dự phòng trên toàn bộ bản đồ thế giới."""
+    surface = pygame.Surface((WORLD_WIDTH, WORLD_HEIGHT))
 
-    # NỀN DỰ PHÒNG NGÀY 1.
-    elif day == 1:
-
-        screen.fill((175, 218, 232))
-
-        for row in range(7):
-            for col in range(11):
-
+    if day == 1:
+        surface.fill((175, 218, 232))
+        for row in range(14):
+            for col in range(22):
                 x = col * 135 + (row % 2) * 45
                 y = row * 125 + 20
+                pygame.draw.ellipse(surface, (190, 229, 239), (x, y, 92, 38))
+                pygame.draw.ellipse(surface, (210, 240, 246), (x + 12, y + 5, 50, 14))
+        for x in (45, 120, WORLD_WIDTH - 120, WORLD_WIDTH - 45):
+            for y in range(150, WORLD_HEIGHT, 190):
+                pygame.draw.rect(surface, (100, 90, 75), (x - 5, y + 15, 10, 28))
+                pygame.draw.polygon(surface, (40, 105, 125), [(x, y - 35), (x - 25, y + 20), (x + 25, y + 20)])
+                pygame.draw.polygon(surface, (65, 145, 160), [(x, y - 18), (x - 20, y + 24), (x + 20, y + 24)])
+        for i in range(120):
+            x = (i * 197 + 51) % WORLD_WIDTH
+            y = (i * 113 + 77) % WORLD_HEIGHT
+            pygame.draw.circle(surface, (235, 250, 255), (x, y), 2)
 
-                pygame.draw.ellipse(
-                    screen,
-                    (190, 229, 239),
-                    (x, y, 92, 38)
-                )
-
-                pygame.draw.ellipse(
-                    screen,
-                    (210, 240, 246),
-                    (x + 12, y + 5, 50, 14)
-                )
-
-        for x in (45, 120, 1160, 1230):
-            for y in (150, 320, 510, 690):
-
-                pygame.draw.rect(
-                    screen,
-                    (100, 90, 75),
-                    (x - 5, y + 15, 10, 28)
-                )
-
-                pygame.draw.polygon(
-                    screen,
-                    (40, 105, 125),
-                    [
-                        (x, y - 35),
-                        (x - 25, y + 20),
-                        (x + 25, y + 20)
-                    ]
-                )
-
-                pygame.draw.polygon(
-                    screen,
-                    (65, 145, 160),
-                    [
-                        (x, y - 18),
-                        (x - 20, y + 24),
-                        (x + 20, y + 24)
-                    ]
-                )
-
-        for i in range(30):
-
-            x = (i * 197 + 51) % WIDTH
-            y = (i * 113 + 77) % HEIGHT
-
-            pygame.draw.circle(
-                screen,
-                (235, 250, 255),
-                (x, y),
-                2
-            )
-
-    # NỀN DỰ PHÒNG NGÀY 2.
     elif day == 2:
-
-        screen.fill((105, 155, 88))
-
-        for row in range(8):
-            for col in range(12):
-
+        surface.fill((105, 155, 88))
+        for row in range(16):
+            for col in range(24):
                 x = col * 115 + (row % 2) * 35
                 y = row * 105 + 18
+                pygame.draw.ellipse(surface, (115, 165, 95), (x, y, 70, 32))
+                pygame.draw.line(surface, (145, 185, 105), (x + 8, y + 17), (x + 48, y + 9), 2)
+        tree_points = [
+            (70, 120), (WORLD_WIDTH - 90, 155), (95, WORLD_HEIGHT - 100),
+            (WORLD_WIDTH - 110, WORLD_HEIGHT - 110), (300, 90),
+            (1000, 90), (WORLD_WIDTH // 2, WORLD_HEIGHT // 2),
+            (WORLD_WIDTH // 3, WORLD_HEIGHT // 3),
+            (WORLD_WIDTH * 2 // 3, WORLD_HEIGHT * 2 // 3),
+        ]
+        for x, y in tree_points:
+            pygame.draw.rect(surface, (90, 65, 42), (x - 5, y, 10, 33))
+            pygame.draw.circle(surface, (45, 105, 55), (x, y - 5), 26)
+            pygame.draw.circle(surface, (65, 130, 65), (x - 13, y + 4), 17)
 
-                pygame.draw.ellipse(
-                    screen,
-                    (115, 165, 95),
-                    (x, y, 70, 32)
-                )
-
-                pygame.draw.line(
-                    screen,
-                    (145, 185, 105),
-                    (x + 8, y + 17),
-                    (x + 48, y + 9),
-                    2
-                )
-
-        for x, y in (
-            (70, 120),
-            (1190, 155),
-            (95, 700),
-            (1170, 690),
-            (300, 90),
-            (1000, 90)
-        ):
-
-            pygame.draw.rect(
-                screen,
-                (90, 65, 42),
-                (x - 5, y, 10, 33)
-            )
-
-            pygame.draw.circle(
-                screen,
-                (45, 105, 55),
-                (x, y - 5),
-                26
-            )
-
-            pygame.draw.circle(
-                screen,
-                (65, 130, 65),
-                (x - 13, y + 4),
-                17
-            )
-
-    # NỀN DỰ PHÒNG NGÀY 3.
     else:
-
-        screen.fill((65, 58, 55))
-
-        for i in range(12):
-
-            y = 70 + i * 62
+        surface.fill((65, 58, 55))
+        for i in range(26):
+            y = 45 + i * 62
             points = []
-
-            for x in range(-20, WIDTH + 40, 90):
-
-                wave = (
-                    math.sin(
-                        x * 0.012
-                        + i * 0.8
-                        + elapsed * 0.45
-                    )
-                    * 11
-                )
-
-                points.append(
-                    (x, int(y + wave))
-                )
-
+            for x in range(-20, WORLD_WIDTH + 40, 90):
+                wave = math.sin(x * 0.012 + i * 0.8) * 11
+                points.append((x, int(y + wave)))
             if len(points) >= 2:
+                pygame.draw.lines(surface, (150, 65, 40), False, points, 5)
+                pygame.draw.lines(surface, (235, 105, 45), False,
+                                  [(x, point_y - 2) for x, point_y in points], 2)
+        for i in range(150):
+            x = (i * 173 + 61) % WORLD_WIDTH
+            y = (i * 97 + 31) % WORLD_HEIGHT
+            pygame.draw.circle(surface, (105, 88, 78), (x, y), 5 + i % 6)
+        glow = pygame.Surface((WORLD_WIDTH, WORLD_HEIGHT), pygame.SRCALPHA)
+        pygame.draw.rect(glow, (185, 55, 30, 24), (0, WORLD_HEIGHT - 340, WORLD_WIDTH, 340))
+        surface.blit(glow, (0, 0))
 
-                pygame.draw.lines(
-                    screen,
-                    (150, 65, 40),
-                    False,
-                    points,
-                    5
-                )
+    pygame.draw.rect(surface, (25, 35, 40), (13, 13, WORLD_WIDTH - 26, WORLD_HEIGHT - 26), 3, border_radius=12)
+    return surface
 
-                pygame.draw.lines(
-                    screen,
-                    (235, 105, 45),
-                    False,
-                    [
-                        (x, point_y - 2)
-                        for x, point_y in points
-                    ],
-                    2
-                )
 
-        for i in range(38):
+def draw_environment(screen, day, elapsed, camera_x=0, camera_y=0):
+    """Vẽ phần bản đồ mà camera đang nhìn thấy."""
+    background = MAP_BACKGROUNDS.get(day)
 
-            x = (i * 173 + 61) % WIDTH
-            y = (i * 97 + 31) % HEIGHT
+    if background is None:
+        if day not in PROCEDURAL_MAPS:
+            PROCEDURAL_MAPS[day] = build_procedural_map(day)
+        background = PROCEDURAL_MAPS[day]
 
-            pygame.draw.circle(
-                screen,
-                (105, 88, 78),
-                (x, y),
-                5 + i % 6
-            )
-
-        glow = pygame.Surface(
-            (WIDTH, HEIGHT),
-            pygame.SRCALPHA
-        )
-
-        pygame.draw.rect(
-            glow,
-            (185, 55, 30, 24),
-            (0, HEIGHT - 170, WIDTH, 170)
-        )
-
-        screen.blit(
-            glow,
-            (0, 0)
-        )
-
+    screen.blit(background, (-int(camera_x), -int(camera_y)))
     pygame.draw.rect(
         screen,
         (25, 35, 40),
-        (13, 13, WIDTH - 26, HEIGHT - 26),
+        (13 - int(camera_x), 13 - int(camera_y), WORLD_WIDTH - 26, WORLD_HEIGHT - 26),
         3,
         border_radius=12
     )
 
+    # Dòng dung nham chuyển động nhẹ ở ngày 3, chỉ vẽ trong khung camera.
+    if day == 3:
+        for i in range(6):
+            base_y = (i * 145 + int(elapsed * 28)) % WORLD_HEIGHT
+            screen_y = int(base_y - camera_y)
+            if -30 <= screen_y <= HEIGHT + 30:
+                points = []
+                for screen_x in range(-20, WIDTH + 40, 90):
+                    world_x = camera_x + screen_x
+                    wave = math.sin(world_x * 0.012 + i * 0.8 + elapsed * 0.45) * 8
+                    points.append((screen_x, int(screen_y + wave)))
+                pygame.draw.lines(screen, (235, 105, 45), False, points, 2)
 
 # ============================================================
 # VẬT PHẨM
@@ -1067,8 +961,8 @@ def draw_environment(screen, day, elapsed):
 def random_ground_position():
 
     return (
-        random.randint(90, WIDTH - 90),
-        random.randint(110, HEIGHT - 100)
+        random.randint(90, WORLD_WIDTH - 90),
+        random.randint(110, WORLD_HEIGHT - 100)
     )
 
 
@@ -1089,43 +983,35 @@ def spawn_ground_item(items, item_type=None):
 
 
 # ============================================================
-# HÒM TIẾP TẾ HỒI MÁU
+# HÒM Y TẾ HỒI MÁU
 # ============================================================
-def create_supply_crate(player, items):
-
-    for _ in range(150):
-
+def create_supply_crate(player, items, ammo_crate=None):
+    """Tạo hòm y tế ở vị trí ngẫu nhiên, tránh người chơi/vật phẩm/hòm đạn."""
+    for _ in range(300):
         x, y = random_ground_position()
 
-        if math.hypot(
-            x - player.x,
-            y - player.y
-        ) < 220:
+        if math.hypot(x - player.x, y - player.y) < 260:
             continue
 
-        if any(
-            math.hypot(x - item.x, y - item.y) < 85
-            for item in items
-        ):
+        if ammo_crate is not None and math.hypot(
+            x - ammo_crate["x"], y - ammo_crate["y"]
+        ) < 190:
             continue
 
-        return {
-            "x": float(x),
-            "y": float(y),
-            "cooldown": 0.0
-        }
+        if any(math.hypot(x - item.x, y - item.y) < 90 for item in items):
+            continue
 
-    return {
-        "x": float(WIDTH - 120),
-        "y": float(HEIGHT - 120),
-        "cooldown": 0.0
-    }
+        return {"x": float(x), "y": float(y)}
+
+    # Trường hợp hiếm khi bản đồ quá đông: vẫn chọn vị trí ngẫu nhiên.
+    x, y = random_ground_position()
+    return {"x": float(x), "y": float(y)}
 
 
-def draw_supply_crate(screen, crate, font):
+def draw_supply_crate(screen, crate, font, camera_x=0, camera_y=0):
 
-    x = int(crate["x"])
-    y = int(crate["y"])
+    x = int(crate["x"] - camera_x)
+    y = int(crate["y"] - camera_y)
 
     pygame.draw.ellipse(
         screen,
@@ -1193,7 +1079,7 @@ def draw_supply_crate(screen, crate, font):
     )
 
     label = font.render(
-        "HÒM TIẾP TẾ",
+        "HÒM Y TẾ",
         True,
         (255, 255, 245)
     )
@@ -1207,72 +1093,43 @@ def draw_supply_crate(screen, crate, font):
         label_rect
     )
 
-    if crate["cooldown"] <= 0:
-
-        status = font.render(
-            "SẴN SÀNG",
-            True,
-            (110, 255, 145)
-        )
-
-    else:
-
-        status = font.render(
-            f"{crate['cooldown']:.1f}s",
-            True,
-            (255, 225, 125)
-        )
-
-    screen.blit(
-        status,
-        status.get_rect(center=(x, y + 50))
+    status = font.render(
+        "2 NGÓN ĐỂ DÙNG",
+        True,
+        (150, 255, 175)
     )
+    screen.blit(status, status.get_rect(center=(x, y + 50)))
 
 
 # ============================================================
 # HÒM ĐẠN
 # ============================================================
-def create_ammo_crate(player, items, supply_crate):
-
-    for _ in range(200):
-
+def create_ammo_crate(player, items, supply_crate=None):
+    """Tạo hòm đạn ở vị trí ngẫu nhiên, cách hòm y tế và vật phẩm khác."""
+    for _ in range(300):
         x, y = random_ground_position()
 
-        if math.hypot(
-            x - player.x,
-            y - player.y
-        ) < 220:
+        if math.hypot(x - player.x, y - player.y) < 260:
             continue
 
-        if math.hypot(
-            x - supply_crate["x"],
-            y - supply_crate["y"]
-        ) < 180:
+        if supply_crate is not None and math.hypot(
+            x - supply_crate["x"], y - supply_crate["y"]
+        ) < 190:
             continue
 
-        if any(
-            math.hypot(x - item.x, y - item.y) < 75
-            for item in items
-        ):
+        if any(math.hypot(x - item.x, y - item.y) < 90 for item in items):
             continue
 
-        return {
-            "x": float(x),
-            "y": float(y),
-            "cooldown": 0.0
-        }
+        return {"x": float(x), "y": float(y)}
 
-    return {
-        "x": float(WIDTH - 115),
-        "y": float(HEIGHT - 120),
-        "cooldown": 0.0
-    }
+    x, y = random_ground_position()
+    return {"x": float(x), "y": float(y)}
 
 
-def draw_ammo_crate(screen, crate, font):
+def draw_ammo_crate(screen, crate, font, camera_x=0, camera_y=0):
 
-    x = int(crate["x"])
-    y = int(crate["y"])
+    x = int(crate["x"] - camera_x)
+    y = int(crate["y"] - camera_y)
 
     pygame.draw.ellipse(
         screen,
@@ -1328,26 +1185,12 @@ def draw_ammo_crate(screen, crate, font):
         label.get_rect(center=(x, y + 34))
     )
 
-    if crate["cooldown"] <= 0:
-
-        status = font.render(
-            "SẴN SÀNG",
-            True,
-            (110, 255, 145)
-        )
-
-    else:
-
-        status = font.render(
-            f"{crate['cooldown']:.1f}s",
-            True,
-            (255, 225, 125)
-        )
-
-    screen.blit(
-        status,
-        status.get_rect(center=(x, y + 50))
+    status = font.render(
+        "2 NGÓN ĐỂ DÙNG",
+        True,
+        (150, 255, 175)
     )
+    screen.blit(status, status.get_rect(center=(x, y + 50)))
 
 
 # ============================================================
@@ -1357,13 +1200,15 @@ def draw_ally_candidate(
     screen,
     candidate,
     progress,
-    nearby
+    nearby,
+    camera_x=0,
+    camera_y=0
 ):
 
-    candidate.draw(screen)
+    candidate.draw(screen, camera_x, camera_y)
 
-    x = int(candidate.x)
-    y = int(candidate.y)
+    x = int(candidate.x - camera_x)
+    y = int(candidate.y - camera_y)
 
     pygame.draw.circle(
         screen,
@@ -1468,9 +1313,11 @@ def create_game():
     survival = Survival()
 
     player = Player(
-        WIDTH // 2,
-        HEIGHT // 2
+        WORLD_WIDTH // 2,
+        WORLD_HEIGHT // 2
     )
+    player.world_width = WORLD_WIDTH
+    player.world_height = WORLD_HEIGHT
 
     player.is_defending = False
     player.defense_ready = True
@@ -1483,9 +1330,10 @@ def create_game():
     for kind in (
         "pistol",
         "rifle",
+        "pistol",
+        "rifle",
         "bomb",
-        "bomb",
-        "pistol"
+        "bomb"
     ):
 
         spawn_ground_item(
@@ -1514,6 +1362,8 @@ def create_game():
 
         "supply_crate": supply_crate,
         "ammo_crate": ammo_crate,
+        "supply_crate_respawn_timer": 0.0,
+        "ammo_crate_respawn_timer": 0.0,
 
         "boss": None,
 
@@ -1524,9 +1374,9 @@ def create_game():
         "ally_nearby": False,
 
         "item_spawn_timer": 16.0,
-        "weapon_spawn_timer": 10.0,
+        "weapon_spawn_timer": 8.0,
 
-        "message": "Hãy thu thập súng, bom và đạn trên bản đồ.",
+        "message": "Hãy thu thập súng, bom và đạn; tìm hòm y tế để hồi máu.",
         "message_timer": 4.0,
     }
 
@@ -1562,81 +1412,52 @@ def attempt_pickup(game):
     player = game["player"]
     items = game["items"]
 
-    # Hòm tiếp tế.
+    # Hòm y tế: dùng một lần rồi biến mất, 10 giây sau xuất hiện ở vị trí mới.
     crate = game.get("supply_crate")
-
     if crate is not None:
-
         distance = math.hypot(
             crate["x"] - player.x,
             crate["y"] - player.y
         )
-
         if distance <= 88:
-
-            if crate["cooldown"] > 0:
-
-                set_message(
-                    game,
-                    f"Hòm tiếp tế đang hồi: {crate['cooldown']:.1f}s",
-                    1.5
-                )
-
-                return
-
             old_health = player.health
-
             player.heal(60)
-
             healed = player.health - old_health
 
-            ammo_given = player.add_ammo(30)
+            game["supply_crate"] = None
+            game["supply_crate_respawn_timer"] = 10.0
 
-            crate["cooldown"] = 10.0
-
-            set_message(
-                game,
-                (
-                    f"Hòm tiếp tế: +{healed} máu, "
-                    f"+{ammo_given} đạn. Hồi sau 10 giây!"
-                ),
-                3.0
-            )
-
+            if healed > 0:
+                set_message(
+                    game,
+                    f"Đã dùng hòm y tế: hồi +{healed} máu. Hòm mới xuất hiện sau 10 giây!",
+                    3.0
+                )
+            else:
+                set_message(
+                    game,
+                    "Đã dùng hòm y tế. Hòm mới xuất hiện sau 10 giây!",
+                    2.5
+                )
             return
 
-    # Hòm đạn riêng.
+    # Hòm đạn: nhận đạn một lần rồi biến mất; hồi lại sau 10 giây ở nơi khác.
     ammo_crate = game.get("ammo_crate")
-
     if ammo_crate is not None:
-
         distance = math.hypot(
             ammo_crate["x"] - player.x,
             ammo_crate["y"] - player.y
         )
-
         if distance <= 88:
-
-            if ammo_crate["cooldown"] > 0:
-
-                set_message(
-                    game,
-                    f"Hòm đạn đang hồi: {ammo_crate['cooldown']:.1f}s",
-                    1.5
-                )
-
-                return
-
             player.add_ammo(60)
-
-            ammo_crate["cooldown"] = 15.0
+            game["ammo_crate"] = None
+            game["ammo_crate_respawn_timer"] = 10.0
 
             set_message(
                 game,
-                "Đã nhận 60 viên đạn! Hòm đạn hồi sau 15 giây.",
-                2.5
+                "Đã nhận 60 viên đạn! Hòm đạn mới xuất hiện sau 10 giây.",
+                3.0
             )
-
             return
 
     # Tìm vật phẩm gần nhất.
@@ -1665,7 +1486,7 @@ def attempt_pickup(game):
 
         set_message(
             game,
-            "Hãy đến gần vật phẩm hoặc hòm tiếp tế hơn.",
+            "Hãy đến gần vật phẩm, hòm y tế hoặc hòm đạn hơn.",
             1.8
         )
 
@@ -1736,16 +1557,16 @@ def spawn_zombies(game, amount):
         side = random.randrange(4)
 
         if side == 0:
-            x, y = random.randint(30, WIDTH - 30), 40
+            x, y = random.randint(30, WORLD_WIDTH - 30), 40
 
         elif side == 1:
-            x, y = random.randint(30, WIDTH - 30), HEIGHT - 40
+            x, y = random.randint(30, WORLD_WIDTH - 30), WORLD_HEIGHT - 40
 
         elif side == 2:
-            x, y = 40, random.randint(60, HEIGHT - 40)
+            x, y = 40, random.randint(60, WORLD_HEIGHT - 40)
 
         else:
-            x, y = WIDTH - 40, random.randint(60, HEIGHT - 40)
+            x, y = WORLD_WIDTH - 40, random.randint(60, WORLD_HEIGHT - 40)
 
         game["zombies"].append(
             Zombie(
@@ -1761,14 +1582,16 @@ def spawn_zombies(game, amount):
 # ============================================================
 def start_boss(game):
 
+    day = game["survival"].day
     boss = Boss(
-        WIDTH // 2,
+        WORLD_WIDTH // 2,
         105,
-        game["survival"].day
+        day
     )
-
-    boss.max_health = 500
-    boss.health = 500
+    boss.max_health = {1: 500, 2: 1000, 3: 1500}[day]
+    boss.health = boss.max_health
+    boss.world_width = WORLD_WIDTH
+    boss.world_height = WORLD_HEIGHT
 
     game["boss"] = boss
 
@@ -1800,7 +1623,7 @@ def spawn_ally_candidate(game):
         ) < 260:
             continue
 
-        # Tránh hòm tiếp tế.
+        # Tránh hòm y tế.
         if supply and math.hypot(
             x - supply["x"],
             y - supply["y"]
@@ -1845,7 +1668,7 @@ def spawn_ally_candidate(game):
     x = max(
         90,
         min(
-            WIDTH - 90,
+            WORLD_WIDTH - 90,
             player.x + random.choice((-300, 300))
         )
     )
@@ -1853,7 +1676,7 @@ def spawn_ally_candidate(game):
     y = max(
         110,
         min(
-            HEIGHT - 100,
+            WORLD_HEIGHT - 100,
             player.y + random.choice((-230, 230))
         )
     )
@@ -1966,8 +1789,8 @@ def update_projectiles(game, dt):
 
         if (
             projectile.life > 0
-            and -20 <= projectile.x <= WIDTH + 20
-            and -20 <= projectile.y <= HEIGHT + 20
+            and -20 <= projectile.x <= WORLD_WIDTH + 20
+            and -20 <= projectile.y <= WORLD_HEIGHT + 20
         ):
 
             alive_projectiles.append(
@@ -2026,25 +1849,45 @@ def update_game(game, dt, move_x, move_y):
         dt,
         move_x,
         move_y,
-        WIDTH,
-        HEIGHT
+        WORLD_WIDTH,
+        WORLD_HEIGHT
     )
 
     # --------------------------------------------------------
-    # HỒI CHIÊU HÒM TIẾP TẾ VÀ HÒM ĐẠN
+    # HÒM Y TẾ / HÒM ĐẠN: BIẾN MẤT SAU KHI DÙNG, HỒI SAU 10 GIÂY
     # --------------------------------------------------------
-    for crate_key in (
-        "supply_crate",
-        "ammo_crate"
-    ):
+    if game.get("supply_crate") is None:
+        game["supply_crate_respawn_timer"] = max(
+            0.0,
+            game.get("supply_crate_respawn_timer", 0.0) - dt
+        )
+        if game["supply_crate_respawn_timer"] <= 0.0:
+            game["supply_crate"] = create_supply_crate(
+                player,
+                game["items"],
+                game.get("ammo_crate")
+            )
+            set_message(
+                game,
+                "Hòm y tế mới đã xuất hiện ở một vị trí khác trên bản đồ!",
+                2.2
+            )
 
-        crate = game.get(crate_key)
-
-        if crate is not None and crate["cooldown"] > 0:
-
-            crate["cooldown"] = max(
-                0.0,
-                crate["cooldown"] - dt
+    if game.get("ammo_crate") is None:
+        game["ammo_crate_respawn_timer"] = max(
+            0.0,
+            game.get("ammo_crate_respawn_timer", 0.0) - dt
+        )
+        if game["ammo_crate_respawn_timer"] <= 0.0:
+            game["ammo_crate"] = create_ammo_crate(
+                player,
+                game["items"],
+                game.get("supply_crate")
+            )
+            set_message(
+                game,
+                "Hòm đạn mới đã xuất hiện ở một vị trí khác trên bản đồ!",
+                2.2
             )
 
     # --------------------------------------------------------
@@ -2162,25 +2005,24 @@ def update_game(game, dt, move_x, move_y):
 
     if game["weapon_spawn_timer"] <= 0:
 
-        weapon_on_ground = any(
-            item.item_type in ("pistol", "rifle")
-            for item in game["items"]
+        weapons_on_ground = sum(
+            1 for item in game["items"]
+            if item.item_type in ("pistol", "rifle")
         )
 
-        if not weapon_on_ground:
-
+        # Chỉ tăng nhẹ: cố gắng duy trì tối đa khoảng 2 khẩu súng nằm trên đất.
+        if weapons_on_ground < 2 and len(game["items"]) < 10:
             spawn_ground_item(
                 game["items"],
                 random.choice(("pistol", "rifle"))
             )
-
             set_message(
                 game,
-                "Vũ khí mới đã được tiếp tế trên bản đồ!",
+                "Một khẩu súng mới đã xuất hiện trên bản đồ!",
                 2.0
             )
 
-        game["weapon_spawn_timer"] = 10.0
+        game["weapon_spawn_timer"] = random.uniform(7.0, 9.0)
 
     # --------------------------------------------------------
     # CẬP NHẬT VẬT PHẨM
@@ -2284,6 +2126,7 @@ def handle_right_hand_gesture(
         and cooldowns["attack"] <= 0
     ):
 
+        weapon_used = player.current_weapon
         text = player.attack(
             find_targets(game),
             game["projectiles"]
@@ -2295,7 +2138,8 @@ def handle_right_hand_gesture(
             1.0
         )
 
-        cooldowns["attack"] = 0.48
+        # Súng lục giữ nguyên nhịp bắn 0.48s; súng trường nhanh hơn (0.20s).
+        cooldowns["attack"] = 0.20 if weapon_used == "rifle" else 0.48
 
     # 2 NGÓN: NHẶT VẬT PHẨM / DÙNG HÒM.
     elif (
@@ -2333,327 +2177,250 @@ def handle_right_hand_gesture(
 # HUD
 # ============================================================
 def draw_hud(screen, game, hand_controller):
-
+    """Vẽ toàn bộ thông tin vào dải HUD riêng bên dưới vùng chơi."""
     survival = game["survival"]
     player = game["player"]
     region = survival.region
 
-    top = pygame.Rect(
-        24,
-        22,
-        540,
-        105
+    hud_top = GAME_VIEW_HEIGHT
+    pygame.draw.rect(
+        screen,
+        (13, 20, 29),
+        (0, hud_top, WIDTH, HUD_HEIGHT)
+    )
+    pygame.draw.line(
+        screen,
+        (110, 155, 175),
+        (0, hud_top),
+        (WIDTH, hud_top),
+        3
     )
 
-    draw_panel(
-        screen,
-        top,
-        215
-    )
+    # --------------------------------------------------------
+    # THÔNG TIN NGÀY, MÁU VÀ SỐ LƯỢNG ZOMBIE
+    # --------------------------------------------------------
+    status_panel = pygame.Rect(12, hud_top + 8, 338, 82)
+    draw_panel(screen, status_panel, 225)
 
     draw_text(
         screen,
         f"NGÀY {survival.day}/3 | {region['name']}",
         FONT_MED,
         WHITE,
-        (top.x + 270, top.y + 22)
+        (status_panel.centerx, status_panel.y + 15)
     )
-
     draw_text(
         screen,
         "MÁU",
         FONT_SMALL,
         WHITE,
-        (top.x + 38, top.y + 61)
+        (status_panel.x + 28, status_panel.y + 43)
     )
-
     draw_health_bar(
         screen,
-        top.x + 77,
-        top.y + 52,
-        260,
-        17,
+        status_panel.x + 57,
+        status_panel.y + 35,
+        175,
+        16,
         player.health,
         player.max_health,
         (65, 205, 125)
     )
-
     draw_text(
         screen,
-        f"{player.health}/{player.max_health}",
+        f"{int(player.health)}/{player.max_health}",
         FONT_SMALL,
         WHITE,
-        (top.x + 405, top.y + 61)
+        (status_panel.x + 285, status_panel.y + 43)
     )
-
     draw_text(
         screen,
         f"Thời gian: {format_time(survival.time_left)}",
-        FONT,
+        FONT_SMALL,
         GOLD,
-        (top.x + 135, top.y + 89)
+        (status_panel.x + 95, status_panel.y + 68)
     )
-
     draw_text(
         screen,
         f"Zombie: {len(game['zombies'])}",
-        FONT,
+        FONT_SMALL,
         WHITE,
-        (top.x + 365, top.y + 89)
+        (status_panel.x + 267, status_panel.y + 68)
     )
+
+    # --------------------------------------------------------
+    # VŨ KHÍ VÀ BOM
+    # --------------------------------------------------------
+    weapon_panel = pygame.Rect(358, hud_top + 8, 310, 82)
+    draw_panel(screen, weapon_panel, 225)
 
     weapon_names = {
         "sword": "DAO",
         "pistol": "SÚNG LỤC",
         "rifle": "SÚNG TRƯỜNG"
     }
-
     weapon = player.current_weapon
-
-    weapon_info = weapon_names.get(
-        weapon,
-        str(weapon).upper()
-    )
-
+    weapon_info = weapon_names.get(weapon, str(weapon).upper())
     if weapon in player.ammo:
         weapon_info += f" | ĐẠN: {player.ammo[weapon]}"
-
-    bottom = pygame.Rect(
-        24,
-        HEIGHT - 111,
-        480,
-        82
-    )
-
-    draw_panel(
-        screen,
-        bottom,
-        220
-    )
 
     draw_text(
         screen,
         f"VŨ KHÍ: {weapon_info}",
         FONT_MED,
         WHITE,
-        (bottom.x + 240, bottom.y + 16)
+        (weapon_panel.centerx, weapon_panel.y + 23)
     )
-
     draw_text(
         screen,
-        f"BOM: {player.bombs}/2 | SÁT THƯƠNG BOM: 200",
-        FONT,
+        f"BOM: {player.bombs}/2 | SÁT THƯƠNG: 200",
+        FONT_SMALL,
         GOLD,
-        (bottom.x + 240, bottom.y + 43)
+        (weapon_panel.centerx, weapon_panel.y + 49)
     )
-
     draw_text(
         screen,
         f"ĐẠN DỰ TRỮ: {player.reserve_ammo}",
         FONT_SMALL,
         WHITE,
-        (bottom.x + 240, bottom.y + 66)
+        (weapon_panel.centerx, weapon_panel.y + 69)
     )
 
     # --------------------------------------------------------
     # THANH MÁU BOSS
     # --------------------------------------------------------
-    boss = game["boss"]
-
+    boss_panel = pygame.Rect(676, hud_top + 8, 342, 82)
+    draw_panel(screen, boss_panel, 225)
+    boss = game.get("boss")
     if boss is not None and boss.health > 0:
-
-        boss_panel = pygame.Rect(
-            WIDTH // 2 - 245,
-            22,
-            490,
-            82
-        )
-
-        draw_panel(
-            screen,
-            boss_panel,
-            225
-        )
-
         draw_text(
             screen,
             boss.name,
             FONT_MED,
             (255, 225, 195),
-            (boss_panel.centerx, boss_panel.y + 17)
+            (boss_panel.centerx, boss_panel.y + 16)
         )
-
         draw_health_bar(
             screen,
-            boss_panel.x + 22,
-            boss_panel.y + 36,
-            boss_panel.width - 44,
-            14,
+            boss_panel.x + 18,
+            boss_panel.y + 34,
+            boss_panel.width - 36,
+            15,
             boss.health,
-            500,
+            boss.max_health,
             (210, 65, 55)
         )
-
         draw_text(
             screen,
-            f"{int(boss.health)}/500 HP",
+            f"{int(boss.health)}/{boss.max_health} HP",
             FONT_SMALL,
             WHITE,
-            (boss_panel.centerx, boss_panel.y + 65)
+            (boss_panel.centerx, boss_panel.y + 66)
         )
-
-    # --------------------------------------------------------
-    # HIỂN THỊ CỬ CHỈ
-    # --------------------------------------------------------
-    if hand_controller.right_thumbs_up:
-
-        gesture_text = "Tay phải: LIKE"
-
-    elif hand_controller.right_fingers is None:
-
-        gesture_text = "Tay phải: chưa thấy"
-
     else:
-
-        gesture_text = (
-            f"Tay phải: {hand_controller.right_fingers} ngón"
+        draw_text(
+            screen,
+            "BOSS CHƯA XUẤT HIỆN",
+            FONT_MED,
+            WHITE,
+            (boss_panel.centerx, boss_panel.y + 28)
         )
+        draw_text(
+            screen,
+            f"Khu vực: {region['name']}",
+            FONT_SMALL,
+            GOLD,
+            (boss_panel.centerx, boss_panel.y + 57)
+        )
+
+    # --------------------------------------------------------
+    # HƯỚNG DẪN VÀ TRẠNG THÁI CỬ CHỈ
+    # --------------------------------------------------------
+    hints = pygame.Rect(12, hud_top + 98, 650, 92)
+    draw_panel(screen, hints, 220)
+
+    if hand_controller.right_thumbs_up:
+        gesture_text = "LIKE"
+    elif hand_controller.right_fingers is None:
+        gesture_text = "chưa thấy tay phải"
+    else:
+        gesture_text = f"{hand_controller.right_fingers} ngón"
 
     draw_text(
         screen,
-        gesture_text,
+        f"ĐIỀU KHIỂN | Tay phải: {gesture_text}",
         FONT_SMALL,
-        WHITE,
-        (WIDTH - 125, HEIGHT - 192)
+        GOLD,
+        (hints.centerx, hints.y + 13)
     )
 
-    # --------------------------------------------------------
-    # HƯỚNG DẪN NHANH
-    # --------------------------------------------------------
-    hints = pygame.Rect(
-        WIDTH - 275,
-        22,
-        250,
-        160
-    )
-
-    draw_panel(
-        screen,
-        hints,
-        205
-    )
-
-    hint_lines = [
-        "TAY TRÁI: di chuyển",
+    hint_lines_left = [
+        "Tay trái: di chuyển",
         "Nắm đấm: tấn công",
         "2 ngón: nhặt / dùng hòm",
+    ]
+    hint_lines_right = [
         "5 ngón: phòng thủ",
         "LIKE: ném bom",
-        "Đứng yên cạnh đồng đội 3s",
+        "Đứng yên cạnh đồng đội 3s | P/ESC: tạm dừng",
     ]
 
-    for index, line in enumerate(hint_lines):
+    for index, line in enumerate(hint_lines_left):
+        text_surface = FONT_SMALL.render(line, True, WHITE)
+        screen.blit(text_surface, (hints.x + 12, hints.y + 31 + index * 18))
 
-        txt = FONT_SMALL.render(
-            line,
-            True,
-            WHITE
-        )
-
-        screen.blit(
-            txt,
-            (
-                hints.x + 12,
-                hints.y + 8 + index * 23
-            )
-        )
+    for index, line in enumerate(hint_lines_right):
+        text_surface = FONT_SMALL.render(line, True, WHITE)
+        screen.blit(text_surface, (hints.x + 320, hints.y + 31 + index * 18))
 
     # --------------------------------------------------------
-    # TRẠNG THÁI TUYỂN ĐỒNG ĐỘI
+    # ĐỒNG ĐỘI VÀ THÔNG BÁO GAME
     # --------------------------------------------------------
+    info_panel = pygame.Rect(674, hud_top + 98, 344, 92)
+    draw_panel(screen, info_panel, 220)
+
     if game.get("ally_candidate") is not None:
-
         if game.get("ally_nearby"):
-
             progress_text = (
                 f"TUYỂN ĐỒNG ĐỘI: "
                 f"{min(3.0, game['ally_recruit_progress']):.1f}/3.0s"
             )
-
             progress_color = (145, 245, 180)
-
         else:
-
-            progress_text = (
-                "ĐỒNG ĐỘI: HÃY TÌM TRÊN BẢN ĐỒ"
-            )
-
+            progress_text = "ĐỒNG ĐỘI: HÃY TÌM TRÊN BẢN ĐỒ"
             progress_color = (255, 225, 145)
-
     elif game.get("teammate") is not None:
-
-        progress_text = (
-            f"ĐỒNG ĐỘI ĐANG HỖ TRỢ: "
-            f"{int(game['teammate'].time_left)}s"
-        )
-
+        progress_text = f"ĐỒNG ĐỘI ĐANG HỖ TRỢ: {int(game['teammate'].time_left)}s"
         progress_color = (145, 245, 180)
-
     else:
-
-        progress_text = (
-            "ĐỒNG ĐỘI: XUẤT HIỆN TRƯỚC BOSS 15S"
-        )
-
+        progress_text = "ĐỒNG ĐỘI: XUẤT HIỆN TRƯỚC BOSS 15S"
         progress_color = WHITE
-
-    ally_panel = pygame.Rect(
-        WIDTH // 2 - 230,
-        HEIGHT - 58,
-        460,
-        30
-    )
-
-    draw_panel(
-        screen,
-        ally_panel,
-        205
-    )
 
     draw_text(
         screen,
         progress_text,
         FONT_SMALL,
         progress_color,
-        ally_panel.center
+        (info_panel.centerx, info_panel.y + 19)
     )
 
-    # --------------------------------------------------------
-    # THÔNG BÁO
-    # --------------------------------------------------------
-    if game["message_timer"] > 0:
+    if game.get("message_timer", 0.0) > 0 and game.get("message"):
+        message = str(game["message"])
+        # Giới hạn một dòng vừa khu vực; nếu quá dài thì giảm cỡ chữ.
+        msg_font = FONT_SMALL
+        rendered = msg_font.render(message, True, WHITE)
+        max_width = info_panel.width - 18
+        if rendered.get_width() > max_width:
+            msg_font = pygame.font.Font(FONT_PATH, max(12, FONT_SMALL.get_height() - 2)) if FONT_PATH else FONT_SMALL
+            rendered = msg_font.render(message, True, WHITE)
+        if rendered.get_width() > max_width:
+            # Cắt gọn phần hiển thị, không thay đổi nội dung thông báo trong game.
+            while message and msg_font.size(message + "...")[0] > max_width:
+                message = message[:-1]
+            rendered = msg_font.render(message + ("..." if message else ""), True, WHITE)
+        screen.blit(rendered, rendered.get_rect(center=(info_panel.centerx, info_panel.y + 58)))
 
-        msg_rect = pygame.Rect(
-            WIDTH // 2 - 345,
-            HEIGHT - 150,
-            690,
-            40
-        )
-
-        draw_panel(
-            screen,
-            msg_rect,
-            220
-        )
-
-        draw_text(
-            screen,
-            game["message"],
-            FONT,
-            WHITE,
-            msg_rect.center
-        )
-
+    # Camera được vẽ riêng ở ô bên phải, hoàn toàn ngoài vùng bản đồ.
 
 # ============================================================
 # MENU
@@ -2791,11 +2558,11 @@ def draw_instructions(screen, mouse_pos):
         ),
         (
             "TAY PHẢI - NẮM ĐẤM",
-            "Tấn công. Dao 50 sát thương, súng lục 60, súng trường 80."
+            "Tấn công. Dao 50 sát thương, súng lục 60, súng trường 80; súng trường bắn nhanh hơn."
         ),
         (
             "TAY PHẢI - 2 NGÓN",
-            "Đến gần vật phẩm hoặc hòm tiếp tế rồi giơ 2 ngón tay để dùng."
+            "Đến gần vật phẩm, hòm y tế hoặc hòm đạn rồi giơ 2 ngón tay."
         ),
         (
             "TAY PHẢI - 5 NGÓN",
@@ -2807,19 +2574,19 @@ def draw_instructions(screen, mouse_pos):
         ),
         (
             "VŨ KHÍ",
-            "Súng lục 30 viên; súng trường 60 viên. Đạn dự trữ tự nạp khi hết băng."
+            "Súng lục 30 viên; súng trường 60 viên. Hết đạn sẽ chuyển về dao, không tự nạp."
         ),
         (
-            "HÒM TIẾP TẾ",
-            "Hồi tối đa 60 máu và thêm 30 đạn; hồi sau 10 giây."
+            "HÒM Y TẾ",
+            "Hồi tối đa 60 máu; dùng xong biến mất, 10 giây sau xuất hiện nơi khác."
         ),
         (
             "HÒM ĐẠN",
-            "Nhận 60 viên đạn; hòm hồi lại sau 15 giây."
+            "Nhận 60 viên đạn; dùng xong biến mất, 10 giây sau xuất hiện nơi khác."
         ),
         (
             "BOSS",
-            "Boss có 500 máu và các chiêu dậm đất, lao tới, triệu hồi zombie."
+            "Máu boss: ngày 1 là 500, ngày 2 là 1.000, ngày 3 là 1.500."
         ),
         (
             "ĐỒNG ĐỘI",
@@ -3081,78 +2848,99 @@ def draw_end_screen(
 def draw_game(screen, game, hand_controller):
 
     survival = game["survival"]
+    player = game["player"]
+
+    # Vùng chơi phía trên; HUD bên dưới không bị các đối tượng game che lên.
+    view_rect = pygame.Rect(0, 0, WIDTH, GAME_VIEW_HEIGHT)
+    world_view = screen.subsurface(view_rect)
+
+    camera_x = max(0, min(WORLD_WIDTH - WIDTH, int(player.x - WIDTH // 2)))
+    camera_y = max(
+        0,
+        min(WORLD_HEIGHT - GAME_VIEW_HEIGHT, int(player.y - GAME_VIEW_HEIGHT // 2))
+    )
+    game["camera_x"] = camera_x
+    game["camera_y"] = camera_y
 
     draw_environment(
-        screen,
+        world_view,
         survival.day,
-        survival.elapsed
+        survival.elapsed,
+        camera_x,
+        camera_y
     )
 
-    # Hòm tiếp tế.
+    # Hòm y tế.
     if game.get("supply_crate") is not None:
-
         draw_supply_crate(
-            screen,
+            world_view,
             game["supply_crate"],
-            FONT_SMALL
+            FONT_SMALL,
+            camera_x,
+            camera_y
         )
 
-    # Hòm đạn.
+    # Hòm đạn riêng.
     if game.get("ammo_crate") is not None:
-
         draw_ammo_crate(
-            screen,
+            world_view,
             game["ammo_crate"],
-            FONT_SMALL
+            FONT_SMALL,
+            camera_x,
+            camera_y
         )
 
-    # Vật phẩm.
     for item in game["items"]:
-        item.draw(screen, FONT_SMALL)
+        item.draw(world_view, FONT_SMALL, camera_x, camera_y)
 
-    # Bom.
     for bomb in game["bombs"]:
-        bomb.draw(screen)
+        bomb.draw(world_view, camera_x, camera_y)
 
-    # Zombie.
     for zombie in game["zombies"]:
-        zombie.draw(screen, FONT_SMALL)
+        zombie.draw(world_view, FONT_SMALL, camera_x, camera_y)
 
-    # Boss.
-    if (
-        game["boss"] is not None
-        and game["boss"].health > 0
-    ):
-        game["boss"].draw(screen, FONT)
+    if game["boss"] is not None and game["boss"].health > 0:
+        game["boss"].draw(world_view, FONT, camera_x, camera_y)
 
-    # Đạn.
     for projectile in game["projectiles"]:
-        projectile.draw(screen)
+        projectile.draw(world_view, camera_x, camera_y)
 
-    # Đồng đội chưa được tuyển.
     if game.get("ally_candidate") is not None:
-
         draw_ally_candidate(
-            screen,
+            world_view,
             game["ally_candidate"],
             game["ally_recruit_progress"],
-            game["ally_nearby"]
+            game["ally_nearby"],
+            camera_x,
+            camera_y
         )
 
-    # Đồng đội đã được tuyển.
     if game["teammate"] is not None:
-        game["teammate"].draw(screen)
+        game["teammate"].draw(world_view, camera_x, camera_y)
 
-    # Người chơi.
-    game["player"].draw(screen)
+    player.draw(world_view, camera_x, camera_y)
 
-    draw_hud(
-        screen,
-        game,
-        hand_controller
-    )
-
+    # Dải giao diện riêng: thanh máu, hướng dẫn, thông báo và camera.
+    draw_hud(screen, game, hand_controller)
     hand_controller.draw_preview(screen)
+
+
+def draw_pause_overlay(screen, mouse_pos):
+    """Menu tạm dừng; thời gian và các đối tượng trong game không cập nhật."""
+    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    overlay.fill((5, 10, 18, 185))
+    screen.blit(overlay, (0, 0))
+
+    panel = pygame.Rect(WIDTH // 2 - 230, HEIGHT // 2 - 190, 460, 380)
+    draw_panel(screen, panel, 245)
+    draw_text(screen, "TẠM DỪNG", FONT_BIG, WHITE, (WIDTH // 2, panel.y + 75))
+    draw_text(screen, "Nhấn P hoặc ESC để tiếp tục", FONT, GOLD, (WIDTH // 2, panel.y + 135))
+
+    resume_rect = pygame.Rect(WIDTH // 2 - 150, panel.y + 190, 300, 55)
+    menu_rect = pygame.Rect(WIDTH // 2 - 150, panel.y + 270, 300, 55)
+    draw_button(screen, resume_rect, "TIẾP TỤC", mouse_pos)
+    draw_button(screen, menu_rect, "VỀ TRANG CHỦ", mouse_pos)
+    return resume_rect, menu_rect
 
 
 # ============================================================
@@ -3197,18 +2985,18 @@ def main():
 
                 elif event.type == pygame.KEYDOWN:
 
-                    if event.key == pygame.K_ESCAPE:
-
-                        if state in (
-                            "playing",
-                            "instructions",
-                            "story"
-                        ):
-
+                    if event.key in (pygame.K_p, pygame.K_ESCAPE):
+                        if state == "playing":
+                            state = "paused"
+                            previous_gesture = None
+                            if game is not None:
+                                game["player"].is_defending = False
+                        elif state == "paused":
+                            state = "playing"
+                            previous_gesture = None
+                        elif event.key == pygame.K_ESCAPE and state in ("instructions", "story"):
                             state = "menu"
-
-                        else:
-
+                        elif event.key == pygame.K_ESCAPE and state == "menu":
                             running = False
 
                 elif (
@@ -3326,6 +3114,17 @@ def main():
 
                             state = "menu"
 
+                    # TẠM DỪNG.
+                    elif state == "paused":
+                        resume_rect = pygame.Rect(WIDTH // 2 - 150, HEIGHT // 2, 300, 55)
+                        menu_rect = pygame.Rect(WIDTH // 2 - 150, HEIGHT // 2 + 80, 300, 55)
+                        if resume_rect.collidepoint(event.pos):
+                            state = "playing"
+                            previous_gesture = None
+                        elif menu_rect.collidepoint(event.pos):
+                            state = "menu"
+                            previous_gesture = None
+
             # ------------------------------------------------
             # CẬP NHẬT TRẬN ĐẤU
             # ------------------------------------------------
@@ -3413,8 +3212,8 @@ def main():
 
                         story_day = game["survival"].day
 
-                        game["player"].x = WIDTH // 2
-                        game["player"].y = HEIGHT // 2
+                        game["player"].x = WORLD_WIDTH // 2
+                        game["player"].y = WORLD_HEIGHT // 2
                         game["player"].invulnerable = 2.0
 
                         # Tạo lại hai hòm ở vị trí mới.
@@ -3428,17 +3227,19 @@ def main():
                             game["items"],
                             game["supply_crate"]
                         )
+                        game["supply_crate_respawn_timer"] = 0.0
+                        game["ammo_crate_respawn_timer"] = 0.0
 
                         # Xóa đồng đội chờ tuyển của bản đồ cũ.
                         game["ally_candidate"] = None
                         game["ally_recruit_progress"] = 0.0
                         game["ally_nearby"] = False
 
-                        game["weapon_spawn_timer"] = 10.0
+                        game["weapon_spawn_timer"] = random.uniform(7.0, 9.0)
 
                         set_message(
                             game,
-                            "Bản đồ mới! Hòm tiếp tế và hòm đạn đã đổi vị trí.",
+                            "Bản đồ mới! Hòm y tế và hòm đạn đã đổi vị trí.",
                             3.0
                         )
 
@@ -3471,7 +3272,7 @@ def main():
                     mouse_pos
                 )
 
-            elif state == "playing" and game is not None:
+            elif state in ("playing", "paused") and game is not None:
 
                 draw_game(
                     SCREEN,
@@ -3479,28 +3280,9 @@ def main():
                     hand_controller
                 )
 
-                if not hand_controller.available:
+                if state == "paused":
+                    draw_pause_overlay(SCREEN, mouse_pos)
 
-                    warning = pygame.Rect(
-                        WIDTH // 2 - 230,
-                        160,
-                        460,
-                        48
-                    )
-
-                    draw_panel(
-                        SCREEN,
-                        warning,
-                        225
-                    )
-
-                    draw_text(
-                        SCREEN,
-                        "KHÔNG CÓ CAMERA - KIỂM TRA WEBCAM / MEDIAPIPE",
-                        FONT_SMALL,
-                        (255, 220, 150),
-                        warning.center
-                    )
 
             elif state == "gameover":
 

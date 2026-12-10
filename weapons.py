@@ -53,10 +53,10 @@ class Projectile:
         self.y += self.vy * dt
         self.life -= dt
 
-    def draw(self, screen):
+    def draw(self, screen, camera_x=0, camera_y=0):
         # Vệt đạn có viền tối và lõi sáng để nổi bật trên cả nền sáng lẫn tối.
-        head = (int(self.x), int(self.y))
-        tail = (int(self.prev_x), int(self.prev_y))
+        head = (int(self.x - camera_x), int(self.y - camera_y))
+        tail = (int(self.prev_x - camera_x), int(self.prev_y - camera_y))
         pygame.draw.line(screen, (20, 24, 30), tail, head, self.radius * 2 + 5)
         pygame.draw.line(screen, self.color, tail, head, self.radius + 4)
         pygame.draw.line(screen, (255, 250, 220), tail, head, 3)
@@ -111,27 +111,29 @@ class Bomb:
             if self.explosion_age >= self.explosion_time:
                 self.state = "done"
 
-    def draw(self, screen):
+    def draw(self, screen, camera_x=0, camera_y=0):
         if self.state == "done":
             return
 
         if self.state != "exploding":
-            draw_y = int(self.y - self.height)
-            pygame.draw.ellipse(screen, (35, 35, 35), (int(self.x - 9), int(self.y - 4), 18, 9))
-            pygame.draw.circle(screen, (40, 42, 48), (int(self.x), draw_y), 9)
-            pygame.draw.circle(screen, (230, 185, 75), (int(self.x - 3), draw_y - 3), 3)
+            draw_x = int(self.x - camera_x)
+            draw_y = int(self.y - camera_y - self.height)
+            ground_y = int(self.y - camera_y)
+            pygame.draw.ellipse(screen, (35, 35, 35), (draw_x - 9, ground_y - 4, 18, 9))
+            pygame.draw.circle(screen, (40, 42, 48), (draw_x, draw_y), 9)
+            pygame.draw.circle(screen, (230, 185, 75), (draw_x - 3, draw_y - 3), 3)
             if self.state == "armed":
                 blink = int(self.fuse_time * 8) % 2 == 0
                 if blink:
-                    pygame.draw.circle(screen, (255, 75, 55), (int(self.x), draw_y - 13), 4)
+                    pygame.draw.circle(screen, (255, 75, 55), (draw_x, draw_y - 13), 4)
         else:
             progress = min(1.0, self.explosion_age / self.explosion_time)
             radius = int(self.blast_radius * (0.48 + progress * 0.52))
             alpha_surface = pygame.Surface((radius * 2 + 8, radius * 2 + 8), pygame.SRCALPHA)
             pygame.draw.circle(alpha_surface, (255, 135, 35, 80), (radius + 4, radius + 4), radius)
             pygame.draw.circle(alpha_surface, (255, 220, 100, 145), (radius + 4, radius + 4), int(radius * 0.55))
-            screen.blit(alpha_surface, (int(self.x - radius - 4), int(self.y - radius - 4)))
-            pygame.draw.circle(screen, (255, 245, 190), (int(self.x), int(self.y)), max(5, int(radius * 0.25)))
+            screen.blit(alpha_surface, (int(self.x - camera_x - radius - 4), int(self.y - camera_y - radius - 4)))
+            pygame.draw.circle(screen, (255, 245, 190), (int(self.x - camera_x), int(self.y - camera_y)), max(5, int(radius * 0.25)))
 
 
 class GroundItem:
@@ -154,28 +156,30 @@ class GroundItem:
     def update(self, dt):
         self.bob += dt * 3.0
 
-    def draw(self, screen, font):
+    def draw(self, screen, font, camera_x=0, camera_y=0):
         label, color = self.INFO.get(self.item_type, (self.item_type.upper(), (220, 220, 220)))
-        y = self.y + math.sin(self.bob) * 3
-        pygame.draw.ellipse(screen, (0, 0, 0), (int(self.x - 17), int(self.y + 12), 34, 10))
-        pygame.draw.circle(screen, (255, 255, 255), (int(self.x), int(y)), 17)
-        pygame.draw.circle(screen, color, (int(self.x), int(y)), 13)
+        x = int(self.x - camera_x)
+        world_y = self.y + math.sin(self.bob) * 3
+        y = int(world_y - camera_y)
+        pygame.draw.ellipse(screen, (0, 0, 0), (x - 17, int(self.y - camera_y + 12), 34, 10))
+        pygame.draw.circle(screen, (255, 255, 255), (x, y), 17)
+        pygame.draw.circle(screen, color, (x, y), 13)
 
         if self.item_type == "sword":
-            pygame.draw.line(screen, (245, 248, 255), (int(self.x - 7), int(y + 7)), (int(self.x + 8), int(y - 8)), 4)
-            pygame.draw.line(screen, (80, 55, 35), (int(self.x - 9), int(y + 8)), (int(self.x - 3), int(y + 2)), 4)
+            pygame.draw.line(screen, (245, 248, 255), (x - 7, y + 7), (x + 8, y - 8), 4)
+            pygame.draw.line(screen, (80, 55, 35), (x - 9, y + 8), (x - 3, y + 2), 4)
         elif self.item_type == "pistol":
-            pygame.draw.rect(screen, (55, 58, 65), (int(self.x - 8), int(y - 3), 16, 7), border_radius=2)
-            pygame.draw.rect(screen, (55, 58, 65), (int(self.x - 3), int(y + 2), 6, 8), border_radius=2)
+            pygame.draw.rect(screen, (55, 58, 65), (x - 8, y - 3, 16, 7), border_radius=2)
+            pygame.draw.rect(screen, (55, 58, 65), (x - 3, y + 2, 6, 8), border_radius=2)
         elif self.item_type == "rifle":
-            pygame.draw.line(screen, (45, 55, 48), (int(self.x - 10), int(y)), (int(self.x + 11), int(y)), 5)
-            pygame.draw.line(screen, (45, 55, 48), (int(self.x + 3), int(y)), (int(self.x + 7), int(y + 7)), 3)
+            pygame.draw.line(screen, (45, 55, 48), (x - 10, y), (x + 11, y), 5)
+            pygame.draw.line(screen, (45, 55, 48), (x + 3, y), (x + 7, y + 7), 3)
         elif self.item_type == "bomb":
-            pygame.draw.circle(screen, (45, 45, 50), (int(self.x), int(y)), 8)
-            pygame.draw.line(screen, (250, 210, 95), (int(self.x + 3), int(y - 7)), (int(self.x + 8), int(y - 12)), 3)
+            pygame.draw.circle(screen, (45, 45, 50), (x, y), 8)
+            pygame.draw.line(screen, (250, 210, 95), (x + 3, int(y - 7)), (x + 8, int(y - 12)), 3)
 
         text = font.render(label, True, (255, 255, 255))
         shadow = font.render(label, True, (20, 25, 30))
-        rect = text.get_rect(center=(int(self.x), int(self.y + 31)))
+        rect = text.get_rect(center=(x, int(self.y - camera_y + 31)))
         screen.blit(shadow, (rect.x + 1, rect.y + 1))
         screen.blit(text, rect)

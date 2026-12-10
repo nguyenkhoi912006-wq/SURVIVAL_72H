@@ -69,8 +69,8 @@ class Zombie:
                 player.take_damage(20)
             self.attack_cooldown = 0.9
 
-    def draw(self, screen, small_font):
-        x, y = int(self.x), int(self.y)
+    def draw(self, screen, small_font, camera_x=0, camera_y=0):
+        x, y = int(self.x - camera_x), int(self.y - camera_y)
         color = (255, 245, 245) if self.hit_flash > 0 else self.color
         pygame.draw.ellipse(screen, (25, 30, 28), (x - 16, y + 10, 32, 10))
         pygame.draw.circle(screen, (65, 70, 65), (x, y), self.radius + 2)
@@ -95,8 +95,11 @@ class Boss:
         self.name = style["boss_name"]
         self.color = style["boss_color"]
         self.radius = 39
-        self.max_health = 500
-        self.health = 500
+        # Máu boss tăng theo từng ngày; máu zombie thường vẫn giữ 200.
+        self.max_health = {1: 500, 2: 1000, 3: 1500}.get(region, 500)
+        self.health = self.max_health
+        self.world_width = 1280
+        self.world_height = 800
 
         self.state = "idle"
         self.state_timer = 2.0
@@ -160,8 +163,8 @@ class Boss:
         elif self.state == "dashing":
             self.x += self.dash_direction[0] * 500 * dt
             self.y += self.dash_direction[1] * 500 * dt
-            self.x = max(35, min(1245, self.x))
-            self.y = max(60, min(755, self.y))
+            self.x = max(35, min(self.world_width - 35, self.x))
+            self.y = max(60, min(self.world_height - 45, self.y))
             if not self.dash_hit and math.hypot(player.x - self.x, player.y - self.y) < self.radius + player.radius + 13:
                 player.take_damage(35)
                 self.dash_hit = True
@@ -179,8 +182,8 @@ class Boss:
 
         return self.summon_request
 
-    def draw(self, screen, font):
-        x, y = int(self.x), int(self.y)
+    def draw(self, screen, font, camera_x=0, camera_y=0):
+        x, y = int(self.x - camera_x), int(self.y - camera_y)
         color = (255, 245, 245) if self.hit_flash > 0 else self.color
 
         # Bóng và phần thân boss.
@@ -195,7 +198,8 @@ class Boss:
 
         # Vòng cảnh báo kỹ năng dậm đất trong 2 giây.
         if self.state == "stomp_charge":
-            tx, ty = int(self.stomp_target[0]), int(self.stomp_target[1])
+            tx = int(self.stomp_target[0] - camera_x)
+            ty = int(self.stomp_target[1] - camera_y)
             pygame.draw.circle(screen, (255, 85, 65), (tx, ty), 155, 3)
             pygame.draw.circle(screen, (255, 165, 85), (tx, ty), 155, 1)
             text = font.render("DẬM ĐẤT! DI CHUYỂN RA XA", True, (255, 235, 210))
@@ -243,8 +247,8 @@ class Teammate:
                 )
             self.fire_cooldown = 0.72
 
-    def draw(self, screen):
-        x, y = int(self.x), int(self.y)
+    def draw(self, screen, camera_x=0, camera_y=0):
+        x, y = int(self.x - camera_x), int(self.y - camera_y)
         pygame.draw.ellipse(screen, (15, 30, 30), (x - 15, y + 9, 30, 9))
         pygame.draw.circle(screen, (35, 80, 75), (x, y), self.radius + 2)
         pygame.draw.circle(screen, self.color, (x, y), self.radius)
